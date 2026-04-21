@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DESI Universe</title>
+    <style>
+      html, body { margin: 0; padding: 0; background: #000; color: #eee; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; overflow: hidden; }
+      #app { position: fixed; inset: 0; }
+      #hud { position: fixed; top: 12px; left: 12px; font-size: 12px; line-height: 1.5; background: rgba(0,0,0,0.4); padding: 10px 12px; border: 1px solid #222; border-radius: 6px; backdrop-filter: blur(6px); pointer-events: none; }
+      #hud b { color: #fff; letter-spacing: 0.08em; }
+      #legend { position: fixed; bottom: 12px; left: 12px; font-size: 11px; line-height: 1.6; background: rgba(0,0,0,0.45); padding: 10px 12px; border: 1px solid #222; border-radius: 6px; backdrop-filter: blur(6px); min-width: 260px; }
+      #legend label { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; padding: 1px 0; }
+      #legend .sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 6px currentColor; flex-shrink: 0; }
+      #legend .divider { border-top: 1px solid #1f1f26; margin: 8px 0; }
+      #legend .section-title { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: #778; margin-bottom: 6px; }
+      #legend .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #aaa; font-variant-numeric: tabular-nums; margin-bottom: 2px; }
+      #legend .row-between span:last-child { color: #fff; }
+      #legend input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 3px; background: #222; border-radius: 2px; outline: none; margin: 2px 0 8px; }
+      #legend input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 12px; height: 12px; border-radius: 50%; background: #ddd; border: 1px solid #aaa; cursor: pointer; transition: all 0.12s ease; }
+      #legend input[type=range]::-webkit-slider-thumb:hover { background: #fff; transform: scale(1.15); }
+      #legend input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: #ddd; border: 1px solid #aaa; cursor: pointer; }
+      #legend input[type=checkbox] { -webkit-appearance: none; appearance: none; width: 12px; height: 12px; border: 1px solid #555; border-radius: 2px; background: transparent; cursor: pointer; position: relative; margin: 0; flex-shrink: 0; transition: all 0.12s ease; }
+      #legend input[type=checkbox]:checked { background: #bcd; border-color: #bcd; }
+      #legend input[type=checkbox]:checked::after { content: ""; position: absolute; left: 3px; top: 0px; width: 3px; height: 7px; border: solid #000; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+      #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; letter-spacing: 0.1em; color: #888; }
+      #tooltip { display: none; position: fixed; font-size: 11px; line-height: 1.6; background: rgba(0,0,0,0.72); padding: 10px 12px; border: 1px solid #333; border-radius: 6px; backdrop-filter: blur(8px); min-width: 280px; max-width: 340px; pointer-events: auto; z-index: 10; }
+      #tooltip-close { position: absolute; top: 4px; right: 8px; background: none; border: none; color: #888; font-size: 16px; line-height: 1; cursor: pointer; padding: 2px 6px; border-radius: 3px; font-family: inherit; }
+      #tooltip-close:hover { color: #fff; background: rgba(255,255,255,0.08); }
+      #tooltip .tt-header { font-size: 12px; margin-bottom: 6px; color: #fff; letter-spacing: 0.06em; }
+      #tooltip .tt-row { display: flex; justify-content: space-between; gap: 10px; color: #aaa; }
+      #tooltip .tt-row span:last-child { color: #fff; }
+      #caption { position: fixed; bottom: 18%; left: 0; right: 0; text-align: center; font-size: 22px; letter-spacing: 0.12em; color: #fff; opacity: 0; transition: opacity 0.8s ease; pointer-events: none; text-shadow: 0 2px 24px rgba(0,0,0,0.9); }
+      #skip-tour { display: none; position: fixed; top: 16px; right: 16px; font-size: 11px; letter-spacing: 0.12em; color: #888; background: rgba(0,0,0,0.5); border: 1px solid #333; padding: 6px 12px; border-radius: 4px; cursor: pointer; backdrop-filter: blur(6px); }
+      #skip-tour:hover { color: #fff; border-color: #555; }
+      #earth-label { position: fixed; font-size: 10px; letter-spacing: 0.15em; color: #9cc8ff; text-shadow: 0 0 8px rgba(60,120,220,0.6); pointer-events: none; transform: translate(10px, -50%); white-space: nowrap; display: none; }
+      #zoom { position: fixed; right: 16px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 6px; z-index: 5; }
+      #zoom button { width: 40px; height: 40px; font-size: 20px; line-height: 1; color: #ddd; background: rgba(0,0,0,0.45); border: 1px solid #333; border-radius: 6px; cursor: pointer; backdrop-filter: blur(6px); font-family: inherit; transition: all 0.12s ease; user-select: none; }
+      #zoom button:hover { color: #fff; border-color: #666; background: rgba(20,30,50,0.55); }
+      #zoom button:active { transform: scale(0.92); border-color: #8cf; }
+      #tooltip { pointer-events: auto; }
+      .imagine-btn { display: block; width: 100%; margin-top: 10px; padding: 7px 10px; font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: #bcd; background: transparent; border: 1px solid #334; border-radius: 3px; cursor: pointer; font-family: inherit; transition: all 0.15s ease; }
+      .imagine-btn:hover { color: #fff; border-color: #7c9; background: rgba(120,210,180,0.06); }
+      .imagine-btn:active { background: rgba(120,210,180,0.12); }
+      #imagine { position: fixed; top: 50%; right: -420px; transform: translateY(-50%); width: 380px; background: rgba(8,10,18,0.85); border: 1px solid #333; border-radius: 10px; padding: 14px; backdrop-filter: blur(10px); transition: right 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); z-index: 20; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
+      #imagine.open { right: 16px; }
+      #imagine-close { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; background: rgba(0,0,0,0.55); border: 1px solid #444; color: #ddd; font-size: 18px; line-height: 1; cursor: pointer; padding: 0; border-radius: 50%; z-index: 2; font-family: inherit; transition: all 0.12s ease; }
+      #imagine-close:hover { color: #fff; background: rgba(40,60,100,0.75); border-color: #88c; transform: scale(1.08); }
+      #imagine-img-wrap { position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: 6px; overflow: hidden; background: #050508; }
+      #imagine-img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity 0.5s ease; }
+      #imagine-shimmer { position: absolute; inset: 0; background: linear-gradient(110deg, rgba(255,255,255,0.02) 10%, rgba(160,180,255,0.08) 40%, rgba(255,255,255,0.02) 70%); background-size: 220% 100%; animation: shim 1.6s infinite linear; }
+      @keyframes shim { 0% { background-position: 220% 0; } 100% { background-position: -220% 0; } }
+      #imagine-caption { font-size: 11px; line-height: 1.5; margin-top: 10px; color: #ccc; }
+      a { color: #6ab7ff; }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="hud">
+      <div><b>DESI DR1</b> &middot; Universe Explorer</div>
+      <div id="hud-stats">loading&hellip;</div>
+      <div style="color:#777;margin-top:4px;">click a point to inspect &middot; esc to clear</div>
+    </div>
+    <div id="legend"></div>
+    <div id="tooltip"></div>
+    <div id="caption"></div>
+    <div id="skip-tour">skip intro &rsaquo;</div>
+    <div id="earth-label">you are here &middot; Milky Way</div>
+    <div id="zoom">
+      <button id="zoom-in" title="zoom in">+</button>
+      <button id="zoom-out" title="zoom out">&minus;</button>
+    </div>
+<div id="imagine">
+      <button id="imagine-close" title="close">&times;</button>
+      <div id="imagine-img-wrap">
+        <img id="imagine-img" alt="AI impression"/>
+        <div id="imagine-shimmer"></div>
+      </div>
+      <div id="imagine-caption"></div>
+    </div>
+    <div id="loading">loading cosmos&hellip;</div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
