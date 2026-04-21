@@ -35,8 +35,8 @@ void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   vDist = -mv.z;
   gl_Position = projectionMatrix * mv;
-  float s = uSize * uPixelRatio * (180.0 / vDist);
-  gl_PointSize = clamp(s, 1.0, 4.5);
+  float s = uSize * uPixelRatio * (240.0 / vDist);
+  gl_PointSize = clamp(s, 1.8, 6.0);
 
   if (uMode > 0.5) {
     float t = (aZ - uZMin) / max(uZMax - uZMin, 1e-4);
@@ -64,9 +64,9 @@ void main() {
   vec2 c = gl_PointCoord - 0.5;
   float r = length(c);
   if (r > 0.5) discard;
-  float core = smoothstep(0.5, 0.15, r);
-  vec3 col = vColor * 0.9;
-  float alpha = core * 0.55;
+  float core = smoothstep(0.5, 0.0, r);
+  vec3 col = vColor * 0.85;
+  float alpha = core * 0.42;
   float fade = clamp(1.0 - vDist / 22000.0, 0.15, 1.0);
   gl_FragColor = vec4(col * fade, alpha * fade);
 }
